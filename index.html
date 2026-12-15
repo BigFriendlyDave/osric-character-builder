@@ -1,0 +1,271 @@
+<meta charset="utf-8">
+<title>OSRIC Character Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a tool players use at the table and between sessions
+   IDEA the character record sheet from an old boxed set, with ruled boxes and a red rubric
+   PICTURE the live character sheet itself, filling in as you build
+   COLOUR white paper, near-black ink, rubric red for the one thing that matters, warm grey rules
+   TYPE Alegreya SC display + Alegreya Sans text (matches the project's class cards)
+   LAYOUT laptop: steps left, working panel centre, live summary right; phone: steps as a scrolling strip, panel, summary */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141517);--card:light-dark(#ffffff,#1c1d20);--ink:light-dark(#16181b,#ecebe6);--soft:light-dark(#5b5f66,#a8abb1);--rule:light-dark(#d6d4cf,#34363b);--tint:light-dark(#f4f2ed,#222428);--red:light-dark(#b3261e,#ff7b6e);--redbg:light-dark(#fbeceb,#3a1f1d);--ok:light-dark(#2d6a3e,#7fd197);--warn:light-dark(#8a4b00,#ffb867)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;margin:0;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(34px,5vw,50px)/1.05 "Alegreya SC",Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.lede{color:var(--soft);max-width:62ch;margin:0}
+.sec{font:800 22px/1.2 "Alegreya SC",Georgia,serif;margin:32px 0 12px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rhead{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end}
+.rbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card);cursor:pointer;font-weight:700;font-size:15px;white-space:nowrap}
+.btn:hover{background:var(--tint)}
+.btn:focus-visible,.step:focus-visible,.opt:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{min-height:32px;padding:3px 10px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.rcard{border:1.5px solid var(--ink);border-radius:8px;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+.rmain{all:unset;cursor:pointer;display:grid;gap:2px;padding:14px 16px 10px;border-top:8px solid var(--red)}
+.rmain:hover .rname{color:var(--red)}
+.rmain:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.rname{font:800 22px/1.15 "Alegreya SC",Georgia,serif}
+.rline{color:var(--soft)}
+.rstats{font-size:15px}
+.who{margin:0 16px;font-size:14px;color:var(--soft)}
+.ract{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 14px;margin-top:auto}
+.confirm{background:var(--redbg);padding:10px 16px;font-size:15px}
+.empty{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:center;max-width:640px;color:var(--soft)}
+.empty svg{width:96px;color:var(--red)}
+.foot{color:var(--soft);font-size:14px;margin-top:32px;border-top:1px solid var(--rule);padding-top:12px}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:2px solid var(--ink);padding-left:max(2vw,16px,env(safe-area-inset-left,0px));padding-right:max(2vw,16px,env(safe-area-inset-right,0px))}
+.tbin{display:flex;align-items:center;gap:12px;min-height:56px;max-width:1400px;margin:0 auto}
+.tname{display:grid;line-height:1.15}
+.tname b{font:800 20px/1.1 "Alegreya SC",Georgia,serif}
+.tname span{color:var(--soft);font-size:14px}
+.status{margin-left:auto;color:var(--soft);font-size:14px;text-align:right}
+.ed{display:grid;grid-template-columns:210px minmax(0,1fr) 290px;gap:28px;max-width:1400px;margin:0 auto;padding:24px max(2vw,16px) 48px}
+.ed.wide{grid-template-columns:210px minmax(0,1fr)}
+.steps{display:flex;flex-direction:column;gap:2px;position:sticky;top:76px;align-self:start}
+.step{all:unset;cursor:pointer;display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;font-weight:700;font-size:15px}
+.step:hover{background:var(--tint)}
+.step.on{background:var(--ink);color:var(--bg)}
+.step .num{font:800 15px/1 "Alegreya SC",Georgia,serif;text-align:center;border:1.5px solid currentColor;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.step i{font-style:normal;font-size:14px}
+.step .ok{color:var(--ok)}
+.step.on .ok{color:inherit}
+.step .todo{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.ptitle{font:800 clamp(28px,3.4vw,38px)/1.05 "Alegreya SC",Georgia,serif;letter-spacing:-.01em;margin:0 0 6px}
+.pintro{color:var(--soft);margin:0 0 18px;max-width:68ch}
+.sub{font:800 19px/1.2 "Alegreya SC",Georgia,serif;margin:26px 0 8px}
+.sub .muted{font:400 15px "Alegreya Sans",sans-serif}
+.muted{color:var(--soft)}
+.note{background:var(--tint);border-left:4px solid var(--red);padding:10px 14px;border-radius:4px}
+.summary{position:sticky;top:76px;align-self:start}
+.scard{border:2px solid var(--ink);border-radius:8px;padding:14px;background:var(--card)}
+.sabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.sab{text-align:center;background:var(--tint);border-radius:5px;padding:4px 0}
+.sab small{display:block;font-size:13px;font-weight:800;color:var(--soft)}
+.sab b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;border-block:1px solid var(--rule);padding-block:10px}
+.sstats small{display:block;font-size:13px;color:var(--soft)}
+.sstats b{font:800 26px/1 "Alegreya SC",Georgia,serif}
+.sstats b span{font-size:17px;color:var(--soft)}
+.scard h3{font:800 16px/1.2 "Alegreya Sans";margin:0 0 6px}
+.issues{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.issues button{all:unset;cursor:pointer;display:block;font-size:14px;padding:6px 8px;background:var(--redbg);border-radius:4px;line-height:1.3}
+.issues button:hover{text-decoration:underline}
+.allok{color:var(--ok);font-weight:700;margin:0}
+.methods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.mcard{all:unset;cursor:pointer;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;display:grid;gap:2px}
+.mcard b{font:800 18px "Alegreya SC",Georgia,serif}
+.mcard span{font-size:14px;color:var(--soft)}
+.mcard.on{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.mcard:focus-visible{outline:3px solid var(--red)}
+.rowbtns{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+.chk{display:flex;gap:8px;align-items:baseline;margin:8px 0;font-size:15px}
+.chk.sm{display:inline-flex;margin:0 0 0 10px;font-size:14px;font-weight:400}
+.inl{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea{border:1.5px solid var(--rule);border-radius:6px;padding:7px 10px;background:var(--card);font-size:16px;min-height:40px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
+input[type=number]{width:6.5em}
+input[type=checkbox],input[type=radio]{min-height:0;accent-color:var(--red);width:18px;height:18px}
+.pool{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px}
+.pset{border:1.5px solid var(--ink);border-radius:8px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:var(--card)}
+.pset.used{opacity:.4}
+.pset b{font:800 26px/1 "Alegreya SC",Georgia,serif;min-width:1.4em;text-align:right}
+.dice{display:flex;gap:3px}
+.die{width:24px;height:24px;border-radius:5px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:14px}
+.die.drop{background:transparent;color:var(--soft);border:1.5px dashed var(--soft);text-decoration:line-through}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.abt th,.abt td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:middle}
+.abt thead th{font-size:13px;color:var(--soft);font-weight:700}
+.abt tbody th{font-weight:800}
+.abt .fin{font:800 26px/1 "Alegreya SC",Georgia,serif;white-space:nowrap}
+.abt .eff{font-size:14px;color:var(--soft);min-width:200px}
+.bigv{font-size:20px;font-weight:800}
+.adj{font-size:14px;color:var(--red);font-weight:700;white-space:nowrap}
+.callout{margin-top:16px;border:1.5px solid var(--red);border-radius:8px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.opt{all:unset;cursor:pointer;display:grid;gap:3px;align-content:start;border:1.5px solid var(--rule);border-radius:8px;padding:12px 14px;background:var(--card)}
+.opt:hover{border-color:var(--ink)}
+.opt.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.opt.bad{opacity:.62}
+.oname{font:800 20px/1.1 "Alegreya SC",Georgia,serif}
+.ometa,.oclasses{font-size:14px;color:var(--soft)}
+.owarn{font-size:14px;color:var(--red);font-weight:700}
+.ogood{font-size:14px;color:var(--ok);font-weight:700}
+.detail{margin-top:18px;border-top:2px solid var(--ink);padding-top:10px}
+.detail h3{font:800 22px "Alegreya SC",Georgia,serif;margin:0 0 6px}
+.detail ul{margin:6px 0;padding-left:20px}
+.detail dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+.detail dt{font-weight:800}
+.detail dd{margin:0}
+.algrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:560px}
+.al{all:unset;cursor:pointer;text-align:center;padding:12px 6px;border:1.5px solid var(--rule);border-radius:6px;font-weight:700}
+.al.on{background:var(--red);color:#fff;border-color:var(--red)}
+.al.bad{opacity:.4;text-decoration:line-through}
+.al:focus-visible{outline:3px solid var(--red)}
+.hpbox{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;border:1.5px solid var(--ink);border-radius:8px;padding:12px 16px;max-width:640px}
+.hpbig small{display:block;font-size:13px;color:var(--soft)}
+.hpbig b{font:800 52px/1 "Alegreya SC",Georgia,serif;color:var(--red)}
+.hpl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;font-size:15px;padding:2px 0;border-bottom:1px dotted var(--rule)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.fld{display:grid;gap:4px;margin:6px 0}
+.fld>span:first-child{font-size:14px;font-weight:700}
+.fld input:not([type=number]),.fld select,.fld textarea{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--tint);border-radius:99px;padding:3px 6px 3px 12px;font-size:15px}
+.chip.spec{background:var(--redbg)}
+.chip button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font-weight:800}
+.chip button:hover{background:var(--rule)}
+.outfits{display:grid}
+.purse{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.coin{display:grid;gap:2px;font-weight:800;font-size:14px;text-transform:none}
+.coin input{width:5.5em}
+.ptotal small{display:block;font-size:13px;color:var(--soft)}
+.ptotal b{font:800 24px/1 "Alegreya SC",Georgia,serif;white-space:nowrap}
+.enc{margin:14px 0}
+.encbar{height:10px;background:var(--tint);border-radius:99px;overflow:hidden;max-width:520px}
+.encbar i{display:block;height:100%;background:var(--red)}
+.enc p{margin:4px 0;font-size:15px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:8px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;padding:6px 14px;font-weight:700;font-size:15px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.inv td,.shop td{padding:7px 6px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.inv td small,.shop td small{display:block;color:var(--soft);font-size:13px}
+.shop .warn{color:var(--warn)}
+.shop tr.no td{opacity:.6}
+.shoplist{max-height:520px;overflow-y:auto;border-top:1.5px solid var(--ink)}
+td.n{text-align:right;white-space:nowrap}
+.qty{display:inline-flex;align-items:center;gap:8px}
+.qty button{all:unset;cursor:pointer;width:28px;height:28px;border:1.5px solid var(--rule);border-radius:5px;text-align:center;line-height:26px;font-weight:800}
+.custom{margin:8px 0}
+.custom #cname{width:min(320px,100%)}
+.custom #cwt{width:5em}
+.slots{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.slots b{margin-right:6px}
+.slot{border:1.5px solid var(--ink);border-radius:6px;padding:2px 10px;text-align:center;font:800 20px "Alegreya SC",Georgia,serif}
+.slot small{display:block;font:700 12px "Alegreya Sans",sans-serif;color:var(--soft)}
+.book{margin-top:14px}
+.book summary{cursor:pointer;font-weight:700;padding:6px 0}
+.spl{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+.spl li{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule)}
+.spl li small{grid-column:2;color:var(--soft);font-size:14px}
+.spl .lv{font:800 18px "Alegreya SC",Georgia,serif;color:var(--red);text-align:center;grid-row:span 2}
+.spl .x{all:unset;cursor:pointer;grid-row:1/3;grid-column:3;width:28px;height:28px;text-align:center;border-radius:50%}
+.spl .x:hover{background:var(--tint)}
+.xpform{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.xpform .fld{flex:1 1 200px}
+.xpform .gmxp{align-items:center;margin:0 0 10px;white-space:nowrap}
+.lvrow{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;border:1.5px solid var(--ink);border-radius:8px;padding:10px 14px;margin:10px 0}
+.lvbadge{text-align:center}
+.lvbadge small{display:block;font-size:13px;color:var(--soft);font-weight:700}
+.lvbadge b{font:800 36px/1 "Alegreya SC",Georgia,serif}
+.xpbar{height:8px;background:var(--tint);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--red)}
+.lvmid p{margin:4px 0 0;font-size:15px}
+.hist{padding-left:18px}
+.hist li{margin-bottom:6px}
+.dlg{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 45%,transparent);display:grid;place-items:center;padding:16px;z-index:20}
+.dlgin{background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:20px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.sheetbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sheetbar p{margin:0;color:var(--soft);max-width:48ch}
+@media(max-width:1100px){.ed{grid-template-columns:200px minmax(0,1fr)}.summary{grid-column:2;position:static}}
+@media(max-width:820px){.ed,.ed.wide{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}.summary{grid-column:auto;order:3}.steps{position:sticky;top:58px;z-index:4;background:var(--bg);flex-direction:row;overflow-x:auto;padding-block:6px;scroll-snap-type:x proximity}.step{flex:none;grid-template-columns:24px auto auto;white-space:nowrap;scroll-snap-align:start}.methods{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.status{display:none}.tname b{font-size:17px}.empty{grid-template-columns:64px 1fr}.empty svg{width:64px}.abt .eff{min-width:150px}.lvrow{grid-template-columns:auto 1fr}.lvrow .btn{grid-column:1/-1}.hpbox{grid-template-columns:1fr}}
+@media print{.topbar,.steps,.sheetbar,.summary,.dlg{display:none!important}.ed{display:block;padding:0}body{background:#fff;color:#000}}
+.todayhead{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.prepgrp{margin:12px 0}
+.prepgrp h4{font:800 17px "Alegreya SC",Georgia,serif;margin:0 0 6px}
+.prep{border:1.5px solid var(--rule);border-radius:8px;padding:8px 12px;margin-bottom:8px;background:var(--card)}
+.prep.used{opacity:.55}
+.prephead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prephead select{min-width:min(260px,100%)}
+.spdesc p{margin:6px 0 0}
+.spstat{font-size:14px;color:var(--soft)}
+.spsum{font-weight:700}
+.spex{font-size:15px;color:var(--soft)}
+</style>
+<style id="sheetcss">
+.sheet{border:2px solid var(--ink);border-radius:6px;padding:14px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.35}
+.shh{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px 14px;border-bottom:3px double var(--ink);padding-bottom:10px;margin-bottom:10px}
+.shh small,.shs h3 small,.big small{display:block;font-size:11px;color:var(--soft);font-weight:700;text-transform:none}
+.shn b{font:800 26px/1.05 "Alegreya SC",Georgia,serif}
+.shlv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
+.shgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shs{border:1.5px solid var(--ink);border-radius:5px;padding:8px 10px;break-inside:avoid}
+.shs h3{font:800 15px/1.2 "Alegreya SC",Georgia,serif;margin:0 0 6px;color:var(--red);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.shs h3 small{display:inline}
+.shs p{margin:0 0 6px}
+.shabs{grid-row:span 2;display:grid;gap:6px;align-content:start}
+.shab{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;border-bottom:1px solid var(--rule);padding-bottom:5px}
+.shab small{grid-column:1/-1;font-size:11px;color:var(--soft);font-weight:700}
+.shab b{font:800 28px/1 "Alegreya SC",Georgia,serif;min-width:2.3em;white-space:nowrap}
+.shab span{font-size:11.5px;line-height:1.25;color:var(--soft)}
+.shcore{grid-column:span 2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.big{text-align:center;border:1px solid var(--rule);border-radius:4px;padding:6px 4px}
+.big b{font:800 34px/1 "Alegreya SC",Georgia,serif;display:block}
+.big span{font-size:13px;color:var(--soft)}
+.big .box{display:block;border:1px dashed var(--soft);border-radius:3px;margin:4px 6px 0;min-height:22px;font-size:11px}
+.shwide{grid-column:span 2}
+.shwide2{grid-column:span 2}
+.tht{font-size:12px;text-align:center;border-collapse:collapse;width:100%}
+.tht th{text-align:left;font-size:11px;white-space:nowrap;padding:2px 6px 2px 0}
+.tht td{border:1px solid var(--rule);padding:2px 1px;min-width:22px}
+.tht small{color:var(--soft);font-size:10px}
+.tsk{width:100%;border-collapse:collapse}
+.tsk td{padding:2px 0;border-bottom:1px dotted var(--rule)}
+.tsk td.n,.wpn td.n{text-align:right;white-space:nowrap}
+.wpn{width:100%;border-collapse:collapse;font-size:13px}
+.wpn th{font-size:11px;color:var(--soft);text-align:left;padding:2px 4px}
+.wpn td{padding:3px 4px;border-bottom:1px solid var(--rule);vertical-align:top}
+.wpn small{color:var(--soft)}
+.wpn tr.no{opacity:.55}
+.feat{margin:0;padding-left:16px;font-size:12.5px;columns:2;column-gap:20px}
+.feat li{break-inside:avoid;margin-bottom:2px}
+.tiny{font-size:11.5px;color:var(--soft)}
+.shfull{grid-column:1/-1}
+.memo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px}
+.memoi{border-bottom:1px dotted var(--rule);padding-bottom:4px;break-inside:avoid}
+.memoi p{margin:0 0 2px;font-size:12.5px}
+.cbox{display:inline-block;width:12px;height:12px;border:1.2px solid var(--ink);margin-right:5px;vertical-align:-1px;font-size:10px;line-height:11px;text-align:center}
+.shf{margin-top:10px;font-size:11px;color:var(--soft);text-align:right}
+@media(max-width:760px){.shgrid{grid-template-columns:minmax(0,1fr)}.shcore,.shwide,.shwide2,.shabs{grid-column:auto;grid-row:auto}.memo{grid-template-columns:minmax(0,1fr)}.shcore{grid-template-columns:repeat(2,minmax(0,1fr))}.shh{grid-template-columns:1fr 1fr}.shn{grid-column:1/-1}.feat{columns:1}}
+@media print{.sheet{border:none;padding:0}.shgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.shcore,.shwide,.shwide2{grid-column:span 2!important}.shabs{grid-row:span 2!important}.shcore{grid-template-columns:repeat(4,minmax(0,1fr))!important}.shh{grid-template-columns:2fr 1fr 1fr 1fr!important}.feat{columns:2!important}.shs h3{color:#b3261e}}
+</style>
+<div id="app"></div>
+<script src="rules.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
