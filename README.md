@@ -43,6 +43,7 @@ Because it is only static files, you can host it anywhere that serves files, suc
 
 - Ability rolling (several methods), ancestry and class requirements, multi-classing, level limits and prime requisite XP bonuses
 - Equipment shop with encumbrance and movement, weapon and armour restrictions, and proficiency slots
+- **Money earned or spent:** type an amount and coin (for example 47 gp) and the builder adds it to the purse, or spends it and makes change; on the Equipment step and above the character sheet, with the last few entries shown
 - **GM exceptions** for house rules, such as letting a cleric use a spear
 - Spell books and **spells memorised today**, with cast tick boxes and a "New day" reset
 - Level-up with XP awards, an optional **GM XP bonus** (default 10%) and hit point rolls, plus a history log
