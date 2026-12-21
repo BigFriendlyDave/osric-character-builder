@@ -209,7 +209,7 @@
     if (!ch.classes.length) return head('Equipment') + '<p class="note">Choose a class first; it sets your starting money and what you can use.</p>';
     var m = ch.money, total = E.purse(m);
     var gold = ch.goldRoll ? '<p class="muted">Rolled ' + esc(ch.goldRoll.text) + '.</p>' : '';
-    var money = '<div class="purse">' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(function (k) { return '<label class="coin"><span>' + k + '</span><input type="number" min="0" id="m-' + k + '" data-act="coin" data-k="' + k + '" value="' + (m[k] || 0) + '"></label>'; }).join('') + '<div class="ptotal"><small>Worth</small><b>' + E.money(total) + '</b></div><button class="btn primary" data-act="rollgold">' + (ch.goldRoll ? 'Reroll money' : 'Roll starting money') + '</button></div>' + gold;
+    var money = '<div class="purse">' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(function (k) { return '<label class="coin"><span>' + k + '</span><input type="number" min="0" id="m-' + k + '" data-act="coin" data-k="' + k + '" value="' + (m[k] || 0) + '"></label>'; }).join('') + '<div class="ptotal"><small>Worth</small><b>' + E.money(total) + '</b></div><button class="btn primary" data-act="rollgold">' + (ch.goldRoll ? 'Reroll money' : 'Roll starting money') + '</button></div>' + gold + (canEdit(ch) ? moneyForm(ch) : '');
     var cats = [['weapons', 'Weapons'], ['armour', 'Armour'], ['gear', 'Gear'], ['mounts', 'Mounts']];
     var list = { weapons: R.MELEE.concat(R.MISSILE), armour: R.ARMOUR.filter(function (x) { return x.cost !== null; }).concat(R.SHIELDS), gear: R.GEAR, mounts: R.MOUNTS }[S.shop];
     var rows = list.map(function (it) {
@@ -378,12 +378,19 @@
     if (D.stalwart) row('Stalwart save bonus (CON ' + D.a.con + ')', '+' + D.stalwart);
     return rows.length ? '<section class="shs"><h3>Class abilities <small>at current level</small></h3><table class="tsk">' + rows.join('') + '</table></section>' : '';
   }
+  var COINV = { pp: 5, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 };
+  function moneyForm(ch) {
+    var log = (ch.moneyLog || []).slice(-3).reverse();
+    return '<form class="earnform" data-form="earn"><label class="fld"><span>Money earned or spent</span><span class="earnrow"><input type="number" id="earnamt" min="1" step="1" placeholder="e.g. 47"><select id="earncoin">' + ['gp', 'pp', 'ep', 'sp', 'cp'].map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select></span></label><label class="fld"><span>What for (optional)</span><input id="earnwhy" placeholder="Share of the hoard"></label><button class="btn primary" data-v="add">Add to purse</button><button class="btn" data-v="spend">Spend</button></form>' +
+      (log.length ? '<ul class="earnlog">' + log.map(function (e) { return '<li>' + esc(e.title) + ' <span class="muted">→ ' + esc(e.after) + '</span></li>'; }).join('') + '</ul>' : '');
+  }
+  function purseText(m) { return ['pp', 'gp', 'ep', 'sp', 'cp'].filter(function (k) { return m[k]; }).map(function (k) { return m[k] + ' ' + k; }).join(', ') || 'nothing'; }
   function xpEdit(ch, D) {
     if (!canEdit(ch) || !D.cls.length) return '';
     return '<div class="xpedit">' + D.cls.map(function (c, i) { return '<label class="fld"><span>' + c.C.name + ' XP</span><input type="number" min="0" step="1" data-act="xpset" data-i="' + i + '" value="' + c.xp + '"></label>'; }).join('') + '</div>';
   }
   function stepSheet(ch, D) {
-    return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div>' + (canEdit(ch) && D.cls.length ? '<div class="xpbarset"><p>Set experience directly (doesn\'t change level; use Level up for that):</p>' + xpEdit(ch, D) + '</div>' : '') + '</div>' + sheetHTML(ch, D);
+    return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div>' + (canEdit(ch) && D.cls.length ? '<div class="xpbarset"><p>Set experience directly (doesn\'t change level; use Level up for that):</p>' + xpEdit(ch, D) + '</div>' : '') + (canEdit(ch) && ch.classes.length ? '<div class="xpbarset"><p>Purse: <b>' + esc(purseText(ch.money)) + '</b> (worth ' + E.money(E.purse(ch.money)) + ')</p>' + moneyForm(ch) + '</div>' : '') + '</div>' + sheetHTML(ch, D);
   }
 
   /* ---------- actions ---------- */
@@ -577,6 +584,14 @@
     var f = ev.target, k = f.dataset.form; if (!k) return; ev.preventDefault();
     if (k === 'lang') { var v = $('#langnew').value.trim(); if (v) change(function (ch) { ch.languages.push(v); }); }
     if (k === 'custom') { var n = $('#cname').value.trim(), w = +$('#cwt').value || 0; if (n) change(function (ch) { addItem(ch, { name: n, kind: 'gear', wt: w, cost: 0 }, 1); }); }
+    if (k === 'earn') {
+      var n = Math.floor(+$('#earnamt').value || 0), coin = $('#earncoin').value, note = $('#earnwhy').value.trim(), spend = ev.submitter && ev.submitter.dataset.v === 'spend';
+      if (n <= 0 || !COINV[coin]) return;
+      var m2 = JSON.parse(JSON.stringify(S.cur.money));
+      if (spend) { if ((m2[coin] || 0) >= n) m2[coin] -= n; else if (!E.pay(m2, n * COINV[coin])) { var ai = $('#earnamt'); ai.setCustomValidity('Not enough money in the purse (worth ' + E.money(E.purse(S.cur.money)) + ').'); ai.reportValidity(); ai.oninput = function () { ai.setCustomValidity(''); }; return; } }
+      else m2[coin] = (m2[coin] || 0) + n;
+      change(function (ch) { ch.money = m2; ch.moneyLog = (ch.moneyLog || []).concat({ at: Date.now(), title: (spend ? 'Spent ' : 'Added ') + n.toLocaleString() + ' ' + coin + (note ? ': ' + note : ''), after: purseText(m2) }).slice(-50); });
+    }
     if (k === 'xp') {
       var amt = Math.floor(+$('#xpadd').value || 0), why = $('#xpwhy').value.trim(); if (amt <= 0) return;
       var gmOn = $('#gmxpon').checked, gmPct = Math.max(0, Math.min(100, Math.floor(+$('#gmxppct').value || 0))), gm = gmOn ? gmPct : 0;
