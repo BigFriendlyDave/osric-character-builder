@@ -303,7 +303,7 @@
     var logs = ch.log.slice().reverse().map(function (e) { return '<li><b>' + esc(e.title) + '</b> <span class="muted">' + new Date(e.at).toLocaleDateString() + '</span>' + (e.text ? '<br>' + esc(e.text) : '') + '</li>'; }).join('');
     var lastLevel = ch.log.filter(function (e) { return e.type === 'level'; }).pop();
     return head('Level up', 'Add experience after each adventure. Each class needs training to rise: 1d3 weeks and 1,500 gp × current level (p89).') +
-      (canEdit(ch) ? '<form class="xpform" data-form="xp"><label class="fld"><span>Experience award</span><input type="number" id="xpadd" min="1" placeholder="e.g. 450"></label><label class="fld"><span>What for (optional)</span><input id="xpwhy" placeholder="Treasure from the Sunless Crypt"></label><label class="chk gmxp"><input type="checkbox" id="gmxpon" ' + (ch.rules.gmXpOn ? 'checked' : '') + '> GM bonus <input type="number" id="gmxppct" min="1" max="100" value="' + (ch.rules.gmXp || 10) + '" style="width:4.5em">%</label><button class="btn primary">Add XP</button></form><p class="muted">' + (D.cls.length > 1 ? 'Split evenly between your classes, fractions dropped. ' : '') + 'Prime requisite bonuses are applied automatically. The GM bonus is optional: tick it when the GM grants it, and it adds to any prime requisite bonus.</p>' : '') +
+      (canEdit(ch) ? '<form class="xpform" data-form="xp"><label class="fld"><span>Experience award</span><input type="number" id="xpadd" min="1" placeholder="e.g. 450"></label><label class="fld"><span>What for (optional)</span><input id="xpwhy" placeholder="Treasure from the Sunless Crypt"></label><label class="chk gmxp"><input type="checkbox" id="gmxpon" ' + (ch.rules.gmXpOn ? 'checked' : '') + '> GM bonus <input type="number" id="gmxppct" min="1" max="100" value="' + (ch.rules.gmXp || 10) + '" style="width:4.5em">%</label><button class="btn primary">Add XP</button></form><p class="muted">' + (D.cls.length > 1 ? 'Split evenly between your classes, fractions dropped. ' : '') + 'Prime requisite bonuses are applied automatically. The GM bonus is optional: tick it when the GM grants it, and it adds to any prime requisite bonus.</p><details class="xpfix"' + ((ch.log[ch.log.length - 1] || {}).type === 'xpset' ? ' open' : '') + '><summary>Set XP directly</summary><p class="muted">Type the exact total for each class, with no bonuses added. Use this to fix a mistake or copy XP from a paper sheet.</p>' + xpEdit(ch, D) + '</details>' : '') +
       rows + (lastLevel && canEdit(ch) ? '<p><button class="btn sm" data-act="undolevel">Undo last level-up (' + esc(lastLevel.title) + ')</button></p>' : '') +
       '<h3 class="sub">History</h3>' + (logs ? '<ul class="hist">' + logs + '</ul>' : '<p class="muted">Nothing yet.</p>');
   }
@@ -378,8 +378,12 @@
     if (D.stalwart) row('Stalwart save bonus (CON ' + D.a.con + ')', '+' + D.stalwart);
     return rows.length ? '<section class="shs"><h3>Class abilities <small>at current level</small></h3><table class="tsk">' + rows.join('') + '</table></section>' : '';
   }
+  function xpEdit(ch, D) {
+    if (!canEdit(ch) || !D.cls.length) return '';
+    return '<div class="xpedit">' + D.cls.map(function (c, i) { return '<label class="fld"><span>' + c.C.name + ' XP</span><input type="number" min="0" step="1" data-act="xpset" data-i="' + i + '" value="' + c.xp + '"></label>'; }).join('') + '</div>';
+  }
   function stepSheet(ch, D) {
-    return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div></div>' + sheetHTML(ch, D);
+    return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div>' + (canEdit(ch) && D.cls.length ? '<div class="xpbarset"><p>Set experience directly (doesn\'t change level; use Level up for that):</p>' + xpEdit(ch, D) + '</div>' : '') + '</div>' + sheetHTML(ch, D);
   }
 
   /* ---------- actions ---------- */
@@ -563,6 +567,7 @@
     else if (a === 'outfit') change(function () { ch.outfit = +el.dataset.v; });
     else if (a === 'wear') actions.wear(el);
     else if (a === 'wield') actions.wield(el);
+    else if (a === 'xpset') change(function () { var c = ch.classes[+el.dataset.i]; if (!c) return; var v = Math.max(0, Math.floor(+el.value || 0)); if (v === c.xp) return; ch.log.push({ type: 'xpset', at: Date.now(), title: R.CLASSES[c.key].name + ' XP set to ' + v.toLocaleString(), text: 'Was ' + c.xp.toLocaleString() + '.' }); c.xp = v; });
     else if (a === 'coin') change(function () { ch.money[el.dataset.k] = Math.max(0, Math.floor(+el.value || 0)); });
     else if (a === 'hpset') change(function () { var v = Math.max(1, +el.value || 1); ch.hp.log = ch.hp.log.filter(function (e) { return e.lvl !== 1; }); ch.hp.log.unshift({ cls: ch.classes[0].key, lvl: 1, dice: [], manual: true, gain: v, split: 1 }); ch.classes.slice(1).forEach(function (c) { ch.hp.log.splice(1, 0, { cls: c.key, lvl: 1, dice: [], manual: true, gain: 0, split: 1 }); }); });
     else if (a === 'field') { var k = el.dataset.k; ch[k] = el.type === 'number' ? (+el.value || 0) : el.value; touch(); if (k === 'name' || k === 'age' || k === 'height') render(); }
