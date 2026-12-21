@@ -312,7 +312,8 @@
   function sheetHTML(ch, D) {
     var r = R.RACES[ch.race], acs = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10];
     var abl = A.map(function (k) { return '<div class="shab"><small>' + R.ANAME[k] + '</small><b>' + (D.a[k] ? (k === 'str' ? esc(D.strLabel) : D.a[k]) : '–') + '</b><span>' + (D.a[k] ? esc(effects(k, D)) : '') + '</span></div>'; }).join('');
-    var th = '<table class="tht"><tr><th>Target AC</th>' + acs.map(function (x) { return '<td>' + x + '<br><small>[' + (20 - x) + ']</small></td>'; }).join('') + '</tr><tr><th>d20 needed</th>' + acs.map(function (x) { return '<td><b>' + R.needed(D.base, x) + '</b></td>'; }).join('') + '</tr></table>';
+    var thPart = function (list) { return '<table class="tht"><tr><th>Target AC</th>' + list.map(function (x) { return '<td>' + x + '<br><small>[' + (20 - x) + ']</small></td>'; }).join('') + '</tr><tr><th>d20 needed</th>' + list.map(function (x) { return '<td><b>' + R.needed(D.base, x) + '</b></td>'; }).join('') + '</tr></table>'; };
+    var th = thPart(acs.slice(0, 11)) + thPart(acs.slice(11));
     var saves = R.SAVENAMES.map(function (n, i) { return '<tr><td>' + n + '</td><td class="n"><b>' + (D.saves[i] || '–') + '</b></td></tr>'; }).join('');
     var smods = [];
     if (D.stalwart) smods.push(sgn(D.stalwart) + ' vs aimed magic items, poison, spells (Stalwart)');
@@ -424,7 +425,7 @@
   function slug(s) { return (s || 'character').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'character'; }
   function printable(ch) {
     var css = $('#sheetcss').textContent;
-    return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(ch.name || 'Character') + ' – OSRIC sheet</title><link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet"><style>:root{--ink:#16181b;--soft:#5b5f66;--rule:#c9cbd0;--tint:#f3f2ee;--red:#b3261e;--bg:#fff}body{margin:0;padding:24px;background:#fff;color:#16181b;font:13px/1.4 "Alegreya Sans",system-ui,sans-serif}' + css + '@page{size:A4;margin:10mm}@media print{body{padding:0}}</style></head><body>' + sheetHTML(ch, E.compute(ch)) + '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
+    return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(ch.name || 'Character') + ' – OSRIC sheet</title><link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet"><style>:root{--ink:#16181b;--soft:#5b5f66;--rule:#c9cbd0;--tint:#f3f2ee;--red:#b3261e;--bg:#fff}body{margin:0;padding:24px;background:#fff;color:#16181b;font:13px/1.4 "Alegreya Sans",system-ui,sans-serif}' + css + '@page{size:letter;margin:0.4in}@media print{body{padding:0}}</style></head><body>' + sheetHTML(ch, E.compute(ch)) + '<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
   }
 
   var actions = {
