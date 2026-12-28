@@ -237,6 +237,7 @@
   }
 
   function spellInfo(list, name) { return SPELLS.filter(function (z) { return z.cls === list && z.name === name; })[0]; }
+  function spellText(z, cls) { var t = z.text && z.text.length ? z.text : [z.excerpt || z.summary]; return t.map(function (p) { return '<p class="' + (cls || 'spfull') + (/^[•\d]/.test(p) ? ' li' : '') + (p.length < 70 && !/[.:;!?)]$/.test(p) ? ' sh' : '') + '">' + esc(p) + '</p>'; }).join(''); }
   function statLine(z) { return [z.range && 'Range ' + z.range, z.duration && 'Duration ' + z.duration, z.area && 'Area ' + z.area, z.cast && 'Casting ' + z.cast, z.save && 'Save ' + z.save, z.comp && z.comp].filter(Boolean).join(' · '); }
   function choicesFor(ch, list, lvl) {
     if (list === 'Cleric' || list === 'Druid') return spellsOf(list, lvl).map(function (z) { return z.name; });
@@ -255,7 +256,7 @@
           out += '<div class="prep' + (p.used ? ' used' : '') + '"><div class="prephead">' +
             (editable ? '<select id="prep-' + esc(key) + '-' + j + '" data-act="prep" data-key="' + esc(key) + '" data-i="' + j + '"><option value="">Empty slot</option>' + opts.map(function (o) { return '<option' + (o === p.n ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<b>' + esc(p.n || 'Empty slot') + '</b>') +
             (p.n && editable ? '<label class="chk sm"><input type="checkbox" data-act="cast" data-key="' + esc(key) + '" data-i="' + j + '" ' + (p.used ? 'checked' : '') + '> Cast</label>' : '') + '</div>' +
-            (z ? '<div class="spdesc"><p class="spstat">' + esc(statLine(z)) + (z.page ? ' · p' + z.page : '') + '</p><p class="spsum">' + esc(z.summary) + '</p>' + (z.excerpt ? '<p class="spex">' + esc(z.excerpt) + (z.excerpt.length > 150 ? '…' : '') + '</p>' : '') + '</div>' : '') + '</div>';
+            (z ? '<div class="spdesc"><p class="spstat">' + esc(statLine(z)) + (z.page ? ' · p' + z.page : '') + '</p><p class="spsum">' + esc(z.summary) + '</p><details class="spmore"><summary>Full description</summary>' + spellText(z) + '</details></div>' : '') + '</div>';
         }
         if (!opts.length) out += '<p class="muted">' + (s.list === 'Cleric' || s.list === 'Druid' ? 'Spell list still loading.' : 'No spells of this level in your book yet.') + '</p>';
         out += '</div>';
@@ -325,7 +326,8 @@
     var turn = D.turnLevel ? '<section class="shs"><h3>Turn undead <small>as cleric level ' + D.turnLevel + '</small></h3><table class="tsk">' + R.TURN.rows.map(function (row) { var v = row[1].split(' ')[R.turnCol(D.turnLevel)]; return v === '—' ? '' : '<tr><td>' + row[0] + '</td><td class="n"><b>' + v + '</b></td></tr>'; }).join('') + '</table><p class="tiny">Number: roll d20 that high to turn 2d6. T: turned. D: destroyed (2d6). D*: destroyed (1d6+6).</p></section>' : '';
     var memo = [];
     D.slots.forEach(function (s) { s.slots.forEach(function (n, i) { ((ch.prepared || {})[prepKey(s.list, i + 1)] || []).slice(0, n).forEach(function (p) { if (p && p.n) memo.push({ list: s.list, lvl: i + 1, p: p, z: spellInfo(s.list, p.n) }); }); }); });
-    var memoSec = memo.length ? '<section class="shs shfull"><h3>Spells memorised</h3><div class="memo">' + memo.map(function (m) { return '<div class="memoi"><p><span class="cbox">' + (m.p.used ? '✓' : '') + '</span><b>' + esc(m.p.n) + '</b> <small>' + esc((m.list === 'Magic-User' ? 'Magic-user' : m.list) + ' ' + m.lvl) + '</small></p>' + (m.z ? '<p class="tiny">' + esc(statLine(m.z)) + '</p><p>' + esc(m.z.summary) + '</p>' : '') + '</div>'; }).join('') + '</div></section>' : '';
+    var groups = []; memo.forEach(function (m) { var g = groups.filter(function (x) { return x.list === m.list && x.p.n === m.p.n; })[0]; if (g) g.copies.push(m.p); else groups.push({ list: m.list, lvl: m.lvl, p: m.p, z: m.z, copies: [m.p] }); });
+    var memoSec = groups.length ? '<section class="shs shmemo"><h3>Spells memorised</h3><div class="memo">' + groups.map(function (m) { return '<div class="memoi"><p class="memoh">' + m.copies.map(function (c) { return '<span class="cbox">' + (c.used ? '✓' : '') + '</span>'; }).join('') + '<b>' + esc(m.p.n) + '</b> <small>' + esc((m.list === 'Magic-User' ? 'Magic-user' : m.list) + ' ' + m.lvl + (m.copies.length > 1 ? ' · ×' + m.copies.length : '') + (m.z && m.z.page ? ' · p. ' + m.z.page : '')) + '</small></p>' + (m.z ? '<p class="tiny">' + esc(statLine(m.z)) + '</p>' + spellText(m.z, 'mtxt') : '') + '</div>'; }).join('') + '</div></section>' : '';
     var slots = D.slots.length ? '<section class="shs"><h3>Spells per day</h3>' + D.slots.map(function (s) { return '<p><b>' + (s.list === 'Magic-User' ? 'Magic-user' : s.list) + ':</b> ' + s.slots.map(function (n, i) { return n ? 'L' + (i + 1) + '×' + n : ''; }).filter(Boolean).join(', ') + '</p>'; }).join('') + (ch.book.length ? '<p><b>Spell book:</b> ' + ch.book.slice().sort(function (x, y) { return x.level - y.level; }).map(function (s) { return esc(s.name) + ' (' + s.level + ')'; }).join(', ') + '</p>' : '') + '</section>' : '';
     var gear = ch.inv.map(function (it) { return esc(it.name) + (it.qty > 1 ? ' ×' + it.qty : '') + (ch.armour === it.name ? ' (worn)' : ''); }).join(', ') || '—';
     var m = ch.money;
@@ -336,12 +338,12 @@
       '<section class="shs shwide"><h3>Attack matrix <small>(' + (D.cls.length ? 'best class table' : '') + ')</small></h3><div class="scroll">' + th + '</div></section>' +
       '<section class="shs"><h3>Saving throws</h3><table class="tsk">' + saves + '</table>' + (smods.length ? '<p class="tiny">' + smods.join('; ') + '</p>' : '') + '</section>' +
       '<section class="shs shwide2"><h3>Weapons</h3><table class="wpn"><thead><tr><th>Weapon</th><th>To hit</th><th>Dmg S/M</th><th>Dmg L</th></tr></thead><tbody>' + atk + '</tbody></table><p class="tiny">To-hit adjustments add to your d20 roll. Proficiencies: ' + esc(ch.profs.join(', ') || 'none') + '.' + ((ch.gmWeapons || []).length ? ' GM allowed: ' + esc(ch.gmWeapons.join(', ')) + '.' : '') + '</p></section>' +
-      ts + turn + classBox(ch, D) + slots + memoSec +
+      ts + turn + classBox(ch, D) + slots +
       '<section class="shs shwide2"><h3>Abilities and features</h3><ul class="feat">' + D.features.map(function (f) { return '<li><b>' + esc(f.src) + (f.lvl > 1 ? ' ' + f.lvl : '') + ':</b> ' + esc(f.text) + '</li>'; }).join('') + '</ul></section>' +
       '<section class="shs"><h3>Languages</h3><p>' + esc(D.langs.concat(ch.languages).join(', ')) + '</p><h3>Money</h3><p>' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(function (k) { return (m[k] || 0) + ' ' + k; }).join(' · ') + '</p></section>' +
       '<section class="shs shwide2"><h3>Equipment <small>' + D.load + ' lb of ' + D.S.enc + '</small></h3><p>' + gear + '</p></section>' +
       '<section class="shs"><h3>Details</h3><p>' + [ch.gender, ch.age ? ch.age + ' years' : '', ch.height ? E.feet(ch.height) : '', ch.weight ? ch.weight + ' lb' : '', ch.deity ? 'Deity: ' + ch.deity : ''].filter(Boolean).map(esc).join(' · ') + '</p>' + (ch.appearance ? '<p>' + esc(ch.appearance) + '</p>' : '') + (ch.notes ? '<p>' + esc(ch.notes) + '</p>' : '') + '</section></div>' +
-      '<footer class="shf">OSRIC 3.0 · ' + esc(D.Cn.res) + '% resurrection · ' + esc(D.Cn.sys) + '% system shock · henchmen ' + D.Ch.henchmen + ' · surprise ' + sgn(D.Dx.surprise) + '</footer></div>';
+      '<footer class="shf">OSRIC 3.0 · ' + esc(D.Cn.res) + '% resurrection · ' + esc(D.Cn.sys) + '% system shock · henchmen ' + D.Ch.henchmen + ' · surprise ' + sgn(D.Dx.surprise) + '</footer>' + memoSec + '</div>';
   }
   function classBox(ch, D) {
     var rows = [];
