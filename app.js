@@ -3,7 +3,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var sgn = E.sgn, A = R.ABIL;
   var SPELLS = [], REVERSED = ['Reduce', 'Protection from Good', 'Encrypt Magic', 'Confuse Languages'];
-  var STEPS = [['abilities', 'Abilities'], ['ancestry', 'Ancestry'], ['class', 'Class'], ['alignment', 'Alignment & hit points'], ['details', 'Details'], ['equipment', 'Equipment'], ['spells', 'Spells'], ['advance', 'Level up'], ['sheet', 'Character sheet']];
+  var STEPS = [['abilities', 'Abilities'], ['ancestry', 'Ancestry'], ['class', 'Class'], ['alignment', 'Alignment & hit points'], ['details', 'Details'], ['equipment', 'Equipment'], ['spells', 'Spells'], ['advance', 'Level up'], ['sheet', 'Character sheet'], ['play', 'Play']];
   var METHODS = { hardest: ['Hardest', '3d6 in order'], difficult: ['Difficult', '3d6, arrange'], normal: ['Normal', '4d6 drop lowest, in order'], flexible: ['Flexible', '4d6 drop lowest, arrange'] };
 
   var S = { view: 'roster', chars: [], cur: null, step: 'abilities', shop: 'weapons', myId: 'local', mode: 'local', admin: false, names: {}, status: '', confirm: null, spellFilter: '' };
@@ -62,7 +62,7 @@
       var who = S.mode === 'db' && c.ownerId !== S.myId ? '<p class="who">' + esc(S.names[c.ownerId] || 'Another player') + '</p>' : '';
       var conf = S.confirm === c.id ? '<div class="confirm">Delete ' + esc(c.name || 'this character') + ' for good? <button class="btn danger" data-act="del-yes" data-id="' + c.id + '">Delete</button> <button class="btn" data-act="del-no">Keep</button></div>' : '';
       return '<article class="rcard"><button class="rmain" data-act="open" data-id="' + c.id + '"><span class="rname">' + esc(c.name || 'Unnamed character') + '</span><span class="rline">' + esc((r ? r.name + ' ' : '') + (D.classLine || 'No class yet')) + '</span><span class="rstats"><b>AC</b> ' + D.ac + ' [' + (20 - D.ac) + '] <b>HP</b> ' + D.hpMax + (c.alignment ? ' <b>·</b> ' + esc(c.alignment) : '') + '</span></button>' + who +
-        '<div class="ract"><button class="btn sm" data-act="sheet" data-id="' + c.id + '">Sheet</button><button class="btn sm" data-act="export" data-id="' + c.id + '">Export</button>' + (canEdit(c) ? '<button class="btn sm" data-act="dup" data-id="' + c.id + '">Copy</button><button class="btn sm" data-act="del" data-id="' + c.id + '">Delete</button>' : '') + '</div>' + conf + '</article>';
+        '<div class="ract">' + (canEdit(c) ? '<button class="btn sm primary" data-act="play" data-id="' + c.id + '">Play</button>' : '') + '<button class="btn sm" data-act="sheet" data-id="' + c.id + '">Sheet</button><button class="btn sm" data-act="export" data-id="' + c.id + '">Export</button>' + (canEdit(c) ? '<button class="btn sm" data-act="dup" data-id="' + c.id + '">Copy</button><button class="btn sm" data-act="del" data-id="' + c.id + '">Delete</button>' : '') + '</div>' + conf + '</article>';
     };
     var empty = '<div class="empty"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8 L104 34 L104 86 L60 112 L16 86 L16 34 Z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M60 8 L60 112 M16 34 L104 86 M104 34 L16 86" stroke="currentColor" stroke-width="2" opacity=".45"/><text x="60" y="68" text-anchor="middle" font-size="26" font-weight="800" fill="currentColor">20</text></svg><p>No characters yet. Start one and the builder walks you through the OSRIC steps: abilities, ancestry, class, alignment, hit points, money and gear.</p></div>';
     return '<section class="band roster"><div class="wrap"><div class="rhead"><div><h1>OSRIC Character Builder</h1><p class="lede">Make characters by the OSRIC 3.0 rules, keep them ' + (S.mode === 'db' ? 'online for the whole party' : 'in this browser') + ', level them up and print their sheets.</p></div><div class="rbtns"><button class="btn primary" data-act="new">New character</button><label class="btn">Import file<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>' +
@@ -78,13 +78,13 @@
     if (ro && S.step !== 'sheet') S.step = 'sheet';
     var nav = STEPS.map(function (s, i) {
       if (ro && s[0] !== 'sheet') return '';
-      var done = stepDone(s[0], D), has = ['advance', 'sheet'].indexOf(s[0]) >= 0 ? '' : (done ? '<i class="ok">✓</i>' : '<i class="todo"></i>');
+      var done = stepDone(s[0], D), has = ['advance', 'sheet', 'play'].indexOf(s[0]) >= 0 ? '' : (done ? '<i class="ok">✓</i>' : '<i class="todo"></i>');
       return '<button class="step' + (S.step === s[0] ? ' on' : '') + '" data-act="step" data-step="' + s[0] + '"><span class="num">' + (i + 1) + '</span><span class="lab">' + s[1] + '</span>' + has + '</button>';
     }).join('');
-    var body = { abilities: stepAbilities, ancestry: stepAncestry, 'class': stepClass, alignment: stepAlign, details: stepDetails, equipment: stepEquip, spells: stepSpells, advance: stepAdvance, sheet: stepSheet }[S.step](ch, D);
+    var body = { abilities: stepAbilities, ancestry: stepAncestry, 'class': stepClass, alignment: stepAlign, details: stepDetails, equipment: stepEquip, spells: stepSpells, advance: stepAdvance, sheet: stepSheet, play: stepPlay }[S.step](ch, D);
     var r = R.RACES[ch.race];
     return '<header class="topbar"><div class="tbin"><button class="btn ghost" data-act="home">← Characters</button><div class="tname"><b>' + esc(ch.name || 'New character') + '</b><span>' + esc((r ? r.name + ' ' : '') + (D.classLine || '')) + '</span></div><span id="status" class="status">' + esc(S.status) + '</span></div></header>' +
-      '<div class="ed' + (S.step === 'sheet' ? ' wide' : '') + '"><nav class="steps">' + nav + '</nav><main class="panel">' + (ro ? '<p class="note">This character belongs to another player, so it opens read-only.</p>' : '') + body + '</main>' + (S.step === 'sheet' ? '' : '<aside class="summary">' + summary(ch, D) + '</aside>') + '</div>';
+      '<div class="ed' + (S.step === 'sheet' || S.step === 'play' ? ' wide' : '') + '"><nav class="steps">' + nav + '</nav><main class="panel">' + (ro ? '<p class="note">This character belongs to another player, so it opens read-only.</p>' : '') + body + '</main>' + (S.step === 'sheet' || S.step === 'play' ? '' : '<aside class="summary">' + summary(ch, D) + '</aside>') + '</div>';
   }
   function summary(ch, D) {
     var ab = A.map(function (k) { return '<div class="sab"><small>' + R.PRNAME[k] + '</small><b>' + (D.a[k] ? (k === 'str' ? esc(D.strLabel) : D.a[k]) : '–') + '</b></div>'; }).join('');
@@ -391,6 +391,30 @@
     if (!canEdit(ch) || !D.cls.length) return '';
     return '<div class="xpedit">' + D.cls.map(function (c, i) { return '<label class="fld"><span>' + c.C.name + ' XP</span><input type="number" min="0" step="1" data-act="xpset" data-i="' + i + '" value="' + c.xp + '"></label>'; }).join('') + '</div>';
   }
+  function playOf(ch) { if (!ch.play) ch.play = { hp: null, notes: '', log: [] }; return ch.play; }
+  function curHp(ch, D) { var h = (ch.play || {}).hp; return h === null || h === undefined ? D.hpMax : h; }
+  function stepPlay(ch, D) {
+    var pl = ch.play || {}, hp = curHp(ch, D), max = D.hpMax, pct = max ? Math.max(0, Math.min(100, hp / max * 100)) : 0;
+    var state = hp <= -10 ? ['dead', 'Dead (−10 hp).'] : hp <= 0 ? ['down', 'Unconscious. Loses 1 hp a round from blood loss until someone helps; any other damage kills. Dead at −10 (p99).'] : hp <= max / 4 ? ['low', 'Badly hurt.'] : ['', ''];
+    var hpBox = '<section class="pcard phpc ' + state[0] + '"><h3>Hit points</h3><div class="phpn"><b>' + hp + '</b><span>of ' + max + '</span></div><div class="phpbar"><i style="width:' + pct + '%"></i></div>' + (state[1] ? '<p class="pstate">' + state[1] + '</p>' : '') +
+      '<div class="phpq"><button class="btn" data-act="hp" data-v="-1">−1</button><button class="btn" data-act="hp" data-v="-5">−5</button><button class="btn" data-act="hp" data-v="1">+1</button><button class="btn" data-act="hp" data-v="5">+5</button></div>' +
+      '<div class="phpf"><input type="number" id="hpamt" min="1" placeholder="Amount" aria-label="Amount"><button class="btn primary" data-act="hp" data-v="dmg">Damage</button><button class="btn" data-act="hp" data-v="heal">Heal</button></div>' +
+      '<button class="btn ghost sm" data-act="hp" data-v="full"' + (pl.hp === null || pl.hp === undefined ? ' disabled' : '') + '>Back to full</button>' +
+      ((pl.log || []).length ? '<ul class="plog">' + pl.log.slice(-4).reverse().map(function (e) { return '<li>' + esc(e.t) + ' <span class="muted">→ ' + e.hp + '</span></li>'; }).join('') + '</ul>' : '') + '</section>';
+    var stats = '<section class="pcard pstats"><div><small>AC</small><b>' + D.ac + '</b><span>[' + (20 - D.ac) + ']</span></div><div><small>Move</small><b>' + D.move + '</b><span>ft</span></div><div><small>To-hit bonus</small><b>' + sgn(D.bthb) + '</b></div>' +
+      '<table class="tsk">' + R.SAVENAMES.map(function (n, i) { return '<tr><td>' + n + '</td><td class="n"><b>' + (D.saves[i] || '–') + '</b></td></tr>'; }).join('') + '</table>' +
+      (D.attacks.length ? '<table class="tsk pwpn">' + D.attacks.map(function (w) { return '<tr><td>' + esc(w.name) + '</td><td class="n">' + sgn(w.hit) + '</td><td>' + esc(w.dmg) + (w.dmod ? sgn(w.dmod) : '') + '</td></tr>'; }).join('') + '</table>' : '') + '</section>';
+    var groups = [];
+    D.slots.forEach(function (s) { s.slots.forEach(function (n, i) { var key = prepKey(s.list, i + 1); ((ch.prepared || {})[key] || []).slice(0, n).forEach(function (p, j) { if (!p || !p.n) return; var g = groups.filter(function (x) { return x.key === key && x.n === p.n; })[0]; if (!g) groups.push(g = { key: key, list: s.list, lvl: i + 1, n: p.n, z: spellInfo(s.list, p.n), idx: [] }); g.idx.push(j); }); }); });
+    var left = 0, total = 0; groups.forEach(function (g) { g.idx.forEach(function (j) { total++; if (!ch.prepared[g.key][j].used) left++; }); });
+    var spells = D.slots.length ? '<section class="pcard pspells"><div class="todayhead"><h3>Spells <span class="muted">' + left + ' of ' + total + ' left</span></h3><button class="btn sm" data-act="newday">New day</button></div>' +
+      (groups.length ? groups.map(function (g) { var allUsed = g.idx.every(function (j) { return ch.prepared[g.key][j].used; }); return '<div class="pspell' + (allUsed ? ' used' : '') + '"><div class="psh">' + g.idx.map(function (j) { var p = ch.prepared[g.key][j]; return '<label class="pcast" title="Cast"><input type="checkbox" data-act="cast" data-key="' + esc(g.key) + '" data-i="' + j + '"' + (p.used ? ' checked' : '') + '><span></span></label>'; }).join('') + '<b>' + esc(g.n) + '</b> <small>' + esc((g.list === 'Magic-User' ? 'Magic-user' : g.list) + ' ' + g.lvl) + '</small></div>' +
+        (g.z ? '<p class="tiny">' + esc(statLine(g.z)) + '</p><p class="psum">' + esc(g.z.summary) + '</p><details class="spmore"><summary>Full description' + (g.z.page ? ' (p. ' + g.z.page + ')' : '') + '</summary>' + spellText(g.z) + '</details>' : '') + '</div>'; }).join('') : '<p class="muted">No spells memorised. Choose them on the <button class="linkbtn" data-act="step" data-step="spells">Spells</button> step.</p>') + '</section>' : '';
+    var notes = '<section class="pcard pnotes"><h3>Session notes</h3><textarea id="playnotes" data-act="playnotes" rows="10" placeholder="Names, clues, loot, who owes whom…">' + esc(pl.notes || '') + '</textarea><p class="tiny">Saved as you type.</p></section>';
+    var money = '<section class="pcard pmoney"><h3>Money <span class="muted">' + esc(purseText(ch.money)) + '</span></h3>' + moneyForm(ch) + '</section>';
+    var extra = (D.thief ? '<section class="pcard"><h3>Thief skills</h3><table class="tsk">' + R.TS.filter(function (k) { return D.thief.skills[k] !== undefined; }).map(function (k) { return '<tr><td>' + R.TSNAME[k] + '</td><td class="n"><b>' + Math.max(0, D.thief.skills[k]) + '%</b></td></tr>'; }).join('') + '</table></section>' : '');
+    return '<div class="play"><div class="pcol">' + hpBox + stats + extra + '</div><div class="pcol pmain">' + spells + notes + money + '</div></div>';
+  }
   function stepSheet(ch, D) {
     return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div>' + (canEdit(ch) && D.cls.length ? '<div class="xpbarset"><p>Set experience directly (doesn\'t change level; use Level up for that):</p>' + xpEdit(ch, D) + '</div>' : '') + (canEdit(ch) && ch.classes.length ? '<div class="xpbarset"><p>Purse: <b>' + esc(purseText(ch.money)) + '</b> (worth ' + E.money(E.purse(ch.money)) + ')</p>' + moneyForm(ch) + '</div>' : '') + '</div>' + sheetHTML(ch, D);
   }
@@ -478,6 +502,10 @@
     drop: function (el) { change(function (ch) { var it = ch.inv.splice(+el.dataset.i, 1)[0]; unequip(ch, it); }); },
     wear: function (el) { change(function (ch) { ch.armour = ch.inv[+el.dataset.i].name; }); },
     wield: function (el) { change(function (ch) { var n = ch.inv[+el.dataset.i].name; ch.shield = ch.shield === n ? '' : n; }); },
+    play: function (el) { S.cur = S.chars.filter(function (c) { return c.id === el.dataset.id; })[0]; S.step = canEdit(S.cur) ? 'play' : 'sheet'; S.view = 'edit'; S.status = ''; render(); window.scrollTo(0, 0); },
+    hp: function (el) { change(function (ch) { var D = E.compute(ch), pl = playOf(ch), cur = curHp(ch, D), v = el.dataset.v, amt = Math.floor(+($('#hpamt') || {}).value || 0);
+      if (v === 'full') pl.hp = null; else { var d = v === 'dmg' ? -amt : v === 'heal' ? amt : +v; if (!d) return; pl.hp = Math.max(-10, Math.min(D.hpMax, cur + d)); if (pl.hp === D.hpMax) pl.hp = null; }
+      pl.log = (pl.log || []).concat({ at: Date.now(), t: v === 'full' ? 'Healed to full' : (v === 'dmg' || +v < 0 ? 'Took ' + Math.abs(v === 'dmg' ? amt : +v) + ' damage' : 'Healed ' + (v === 'heal' ? amt : +v)), hp: curHp(ch, D) }).slice(-30); }); },
     newday: function () { change(function (ch) { Object.keys(ch.prepared || {}).forEach(function (k) { (ch.prepared[k] || []).forEach(function (p) { if (p) p.used = false; }); }); }); },
     gmprof: function (el) { change(function (ch) { var w = el.dataset.v; if (ch.profs.indexOf(w) < 0) ch.profs.push(w); }); },
     gmadd: function () { var v = $('#gmnew').value; if (v) change(function (ch) { ch.gmWeapons = (ch.gmWeapons || []).concat([v]); var D0 = E.compute(ch); if (ch.profs.indexOf(v) < 0 && D0.profUsed < D0.profMax) ch.profs.push(v); ch.log.push({ type: 'gm', at: Date.now(), title: 'GM allowed ' + v }); }); },
@@ -581,7 +609,7 @@
     else if (a === 'hpset') change(function () { var v = Math.max(1, +el.value || 1); ch.hp.log = ch.hp.log.filter(function (e) { return e.lvl !== 1; }); ch.hp.log.unshift({ cls: ch.classes[0].key, lvl: 1, dice: [], manual: true, gain: v, split: 1 }); ch.classes.slice(1).forEach(function (c) { ch.hp.log.splice(1, 0, { cls: c.key, lvl: 1, dice: [], manual: true, gain: 0, split: 1 }); }); });
     else if (a === 'field') { var k = el.dataset.k; ch[k] = el.type === 'number' ? (+el.value || 0) : el.value; touch(); if (k === 'name' || k === 'age' || k === 'height') render(); }
   });
-  document.addEventListener('input', function (ev) { var el = ev.target; if (el.dataset && el.dataset.act === 'field' && S.cur && el.type !== 'number') { S.cur[el.dataset.k] = el.value; touch(); } });
+  document.addEventListener('input', function (ev) { var el = ev.target; if (el.id === 'playnotes' && S.cur) { playOf(S.cur).notes = el.value; touch(); return; } if (el.dataset && el.dataset.act === 'field' && S.cur && el.type !== 'number') { S.cur[el.dataset.k] = el.value; touch(); } });
   document.addEventListener('submit', function (ev) {
     var f = ev.target, k = f.dataset.form; if (!k) return; ev.preventDefault();
     if (k === 'lang') { var v = $('#langnew').value.trim(); if (v) change(function (ch) { ch.languages.push(v); }); }
