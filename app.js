@@ -209,7 +209,7 @@
     if (!ch.classes.length) return head('Equipment') + '<p class="note">Choose a class first; it sets your starting money and what you can use.</p>';
     var m = ch.money, total = E.purse(m);
     var gold = ch.goldRoll ? '<p class="muted">Rolled ' + esc(ch.goldRoll.text) + '.</p>' : '';
-    var money = '<div class="purse">' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(function (k) { return '<label class="coin"><span>' + k + '</span><input type="number" min="0" id="m-' + k + '" data-act="coin" data-k="' + k + '" value="' + (m[k] || 0) + '"></label>'; }).join('') + '<div class="ptotal"><small>Worth</small><b>' + E.money(total) + '</b></div><button class="btn primary" data-act="rollgold">' + (ch.goldRoll ? 'Reroll money' : 'Roll starting money') + '</button></div>' + gold;
+    var money = '<div class="purse">' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(function (k) { return '<label class="coin"><span>' + k + '</span><input type="number" min="0" id="m-' + k + '" data-act="coin" data-k="' + k + '" value="' + (m[k] || 0) + '"></label>'; }).join('') + '<div class="ptotal"><small>Worth</small><b>' + E.money(total) + '</b></div><button class="btn primary" data-act="rollgold">' + (ch.goldRoll ? 'Reroll money' : 'Roll starting money') + '</button></div>' + gold + (canEdit(ch) ? moneyForm(ch) : '');
     var cats = [['weapons', 'Weapons'], ['armour', 'Armour'], ['gear', 'Gear'], ['mounts', 'Mounts']];
     var list = { weapons: R.MELEE.concat(R.MISSILE), armour: R.ARMOUR.filter(function (x) { return x.cost !== null; }).concat(R.SHIELDS), gear: R.GEAR, mounts: R.MOUNTS }[S.shop];
     var rows = list.map(function (it) {
@@ -237,6 +237,7 @@
   }
 
   function spellInfo(list, name) { return SPELLS.filter(function (z) { return z.cls === list && z.name === name; })[0]; }
+  function spellText(z, cls) { var t = z.text && z.text.length ? z.text : [z.excerpt || z.summary]; return t.map(function (p) { return '<p class="' + (cls || 'spfull') + (/^[•\d]/.test(p) ? ' li' : '') + (p.length < 70 && !/[.:;!?)]$/.test(p) ? ' sh' : '') + '">' + esc(p) + '</p>'; }).join(''); }
   function statLine(z) { return [z.range && 'Range ' + z.range, z.duration && 'Duration ' + z.duration, z.area && 'Area ' + z.area, z.cast && 'Casting ' + z.cast, z.save && 'Save ' + z.save, z.comp && z.comp].filter(Boolean).join(' · '); }
   function choicesFor(ch, list, lvl) {
     if (list === 'Cleric' || list === 'Druid') return spellsOf(list, lvl).map(function (z) { return z.name; });
@@ -255,7 +256,7 @@
           out += '<div class="prep' + (p.used ? ' used' : '') + '"><div class="prephead">' +
             (editable ? '<select id="prep-' + esc(key) + '-' + j + '" data-act="prep" data-key="' + esc(key) + '" data-i="' + j + '"><option value="">Empty slot</option>' + opts.map(function (o) { return '<option' + (o === p.n ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<b>' + esc(p.n || 'Empty slot') + '</b>') +
             (p.n && editable ? '<label class="chk sm"><input type="checkbox" data-act="cast" data-key="' + esc(key) + '" data-i="' + j + '" ' + (p.used ? 'checked' : '') + '> Cast</label>' : '') + '</div>' +
-            (z ? '<div class="spdesc"><p class="spstat">' + esc(statLine(z)) + (z.page ? ' · p' + z.page : '') + '</p><p class="spsum">' + esc(z.summary) + '</p>' + (z.excerpt ? '<p class="spex">' + esc(z.excerpt) + (z.excerpt.length > 150 ? '…' : '') + '</p>' : '') + '</div>' : '') + '</div>';
+            (z ? '<div class="spdesc"><p class="spstat">' + esc(statLine(z)) + (z.page ? ' · p' + z.page : '') + '</p><p class="spsum">' + esc(z.summary) + '</p><details class="spmore"><summary>Full description</summary>' + spellText(z) + '</details></div>' : '') + '</div>';
         }
         if (!opts.length) out += '<p class="muted">' + (s.list === 'Cleric' || s.list === 'Druid' ? 'Spell list still loading.' : 'No spells of this level in your book yet.') + '</p>';
         out += '</div>';
@@ -325,7 +326,8 @@
     var turn = D.turnLevel ? '<section class="shs"><h3>Turn undead <small>as cleric level ' + D.turnLevel + '</small></h3><table class="tsk">' + R.TURN.rows.map(function (row) { var v = row[1].split(' ')[R.turnCol(D.turnLevel)]; return v === '—' ? '' : '<tr><td>' + row[0] + '</td><td class="n"><b>' + v + '</b></td></tr>'; }).join('') + '</table><p class="tiny">Number: roll d20 that high to turn 2d6. T: turned. D: destroyed (2d6). D*: destroyed (1d6+6).</p></section>' : '';
     var memo = [];
     D.slots.forEach(function (s) { s.slots.forEach(function (n, i) { ((ch.prepared || {})[prepKey(s.list, i + 1)] || []).slice(0, n).forEach(function (p) { if (p && p.n) memo.push({ list: s.list, lvl: i + 1, p: p, z: spellInfo(s.list, p.n) }); }); }); });
-    var memoSec = memo.length ? '<section class="shs shfull"><h3>Spells memorised</h3><div class="memo">' + memo.map(function (m) { return '<div class="memoi"><p><span class="cbox">' + (m.p.used ? '✓' : '') + '</span><b>' + esc(m.p.n) + '</b> <small>' + esc((m.list === 'Magic-User' ? 'Magic-user' : m.list) + ' ' + m.lvl) + '</small></p>' + (m.z ? '<p class="tiny">' + esc(statLine(m.z)) + '</p><p>' + esc(m.z.summary) + '</p>' : '') + '</div>'; }).join('') + '</div></section>' : '';
+    var groups = []; memo.forEach(function (m) { var g = groups.filter(function (x) { return x.list === m.list && x.p.n === m.p.n; })[0]; if (g) g.copies.push(m.p); else groups.push({ list: m.list, lvl: m.lvl, p: m.p, z: m.z, copies: [m.p] }); });
+    var memoSec = groups.length ? '<section class="shs shmemo"><h3>Spells memorised</h3><div class="memo">' + groups.map(function (m) { return '<div class="memoi"><p class="memoh">' + m.copies.map(function (c) { return '<span class="cbox">' + (c.used ? '✓' : '') + '</span>'; }).join('') + '<b>' + esc(m.p.n) + '</b> <small>' + esc((m.list === 'Magic-User' ? 'Magic-user' : m.list) + ' ' + m.lvl + (m.copies.length > 1 ? ' · ×' + m.copies.length : '') + (m.z && m.z.page ? ' · p. ' + m.z.page : '')) + '</small></p>' + (m.z ? '<p class="tiny">' + esc(statLine(m.z)) + '</p>' + spellText(m.z, 'mtxt') : '') + '</div>'; }).join('') + '</div></section>' : '';
     var slots = D.slots.length ? '<section class="shs"><h3>Spells per day</h3>' + D.slots.map(function (s) { return '<p><b>' + (s.list === 'Magic-User' ? 'Magic-user' : s.list) + ':</b> ' + s.slots.map(function (n, i) { return n ? 'L' + (i + 1) + '×' + n : ''; }).filter(Boolean).join(', ') + '</p>'; }).join('') + (ch.book.length ? '<p><b>Spell book:</b> ' + ch.book.slice().sort(function (x, y) { return x.level - y.level; }).map(function (s) { return esc(s.name) + ' (' + s.level + ')'; }).join(', ') + '</p>' : '') + '</section>' : '';
     var gear = ch.inv.map(function (it) { return esc(it.name) + (it.qty > 1 ? ' ×' + it.qty : '') + (ch.armour === it.name ? ' (worn)' : ''); }).join(', ') || '—';
     var m = ch.money;
@@ -336,12 +338,12 @@
       '<section class="shs shwide"><h3>Attack matrix <small>(' + (D.cls.length ? 'best class table' : '') + ')</small></h3><div class="scroll">' + th + '</div></section>' +
       '<section class="shs"><h3>Saving throws</h3><table class="tsk">' + saves + '</table>' + (smods.length ? '<p class="tiny">' + smods.join('; ') + '</p>' : '') + '</section>' +
       '<section class="shs shwide2"><h3>Weapons</h3><table class="wpn"><thead><tr><th>Weapon</th><th>To hit</th><th>Dmg S/M</th><th>Dmg L</th></tr></thead><tbody>' + atk + '</tbody></table><p class="tiny">To-hit adjustments add to your d20 roll. Proficiencies: ' + esc(ch.profs.join(', ') || 'none') + '.' + ((ch.gmWeapons || []).length ? ' GM allowed: ' + esc(ch.gmWeapons.join(', ')) + '.' : '') + '</p></section>' +
-      ts + turn + classBox(ch, D) + slots + memoSec +
+      ts + turn + classBox(ch, D) + slots +
       '<section class="shs shwide2"><h3>Abilities and features</h3><ul class="feat">' + D.features.map(function (f) { return '<li><b>' + esc(f.src) + (f.lvl > 1 ? ' ' + f.lvl : '') + ':</b> ' + esc(f.text) + '</li>'; }).join('') + '</ul></section>' +
       '<section class="shs"><h3>Languages</h3><p>' + esc(D.langs.concat(ch.languages).join(', ')) + '</p><h3>Money</h3><p>' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(function (k) { return (m[k] || 0) + ' ' + k; }).join(' · ') + '</p></section>' +
       '<section class="shs shwide2"><h3>Equipment <small>' + D.load + ' lb of ' + D.S.enc + '</small></h3><p>' + gear + '</p></section>' +
       '<section class="shs"><h3>Details</h3><p>' + [ch.gender, ch.age ? ch.age + ' years' : '', ch.height ? E.feet(ch.height) : '', ch.weight ? ch.weight + ' lb' : '', ch.deity ? 'Deity: ' + ch.deity : ''].filter(Boolean).map(esc).join(' · ') + '</p>' + (ch.appearance ? '<p>' + esc(ch.appearance) + '</p>' : '') + (ch.notes ? '<p>' + esc(ch.notes) + '</p>' : '') + '</section></div>' +
-      '<footer class="shf">OSRIC 3.0 · ' + esc(D.Cn.res) + '% resurrection · ' + esc(D.Cn.sys) + '% system shock · henchmen ' + D.Ch.henchmen + ' · surprise ' + sgn(D.Dx.surprise) + '</footer></div>';
+      '<footer class="shf">OSRIC 3.0 · ' + esc(D.Cn.res) + '% resurrection · ' + esc(D.Cn.sys) + '% system shock · henchmen ' + D.Ch.henchmen + ' · surprise ' + sgn(D.Dx.surprise) + '</footer>' + memoSec + '</div>';
   }
   function classBox(ch, D) {
     var rows = [];
@@ -378,12 +380,19 @@
     if (D.stalwart) row('Stalwart save bonus (CON ' + D.a.con + ')', '+' + D.stalwart);
     return rows.length ? '<section class="shs"><h3>Class abilities <small>at current level</small></h3><table class="tsk">' + rows.join('') + '</table></section>' : '';
   }
+  var COINV = { pp: 5, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 };
+  function moneyForm(ch) {
+    var log = (ch.moneyLog || []).slice(-3).reverse();
+    return '<form class="earnform" data-form="earn"><label class="fld"><span>Money earned or spent</span><span class="earnrow"><input type="number" id="earnamt" min="1" step="1" placeholder="e.g. 47"><select id="earncoin">' + ['gp', 'pp', 'ep', 'sp', 'cp'].map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select></span></label><label class="fld"><span>What for (optional)</span><input id="earnwhy" placeholder="Share of the hoard"></label><button class="btn primary" data-v="add">Add to purse</button><button class="btn" data-v="spend">Spend</button></form>' +
+      (log.length ? '<ul class="earnlog">' + log.map(function (e) { return '<li>' + esc(e.title) + ' <span class="muted">→ ' + esc(e.after) + '</span></li>'; }).join('') + '</ul>' : '');
+  }
+  function purseText(m) { return ['pp', 'gp', 'ep', 'sp', 'cp'].filter(function (k) { return m[k]; }).map(function (k) { return m[k] + ' ' + k; }).join(', ') || 'nothing'; }
   function xpEdit(ch, D) {
     if (!canEdit(ch) || !D.cls.length) return '';
     return '<div class="xpedit">' + D.cls.map(function (c, i) { return '<label class="fld"><span>' + c.C.name + ' XP</span><input type="number" min="0" step="1" data-act="xpset" data-i="' + i + '" value="' + c.xp + '"></label>'; }).join('') + '</div>';
   }
   function stepSheet(ch, D) {
-    return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div>' + (canEdit(ch) && D.cls.length ? '<div class="xpbarset"><p>Set experience directly (doesn\'t change level; use Level up for that):</p>' + xpEdit(ch, D) + '</div>' : '') + '</div>' + sheetHTML(ch, D);
+    return '<div class="sheetbar"><p>The sheet updates as you build. Download it as a page you can print, or save the character as a file.</p><div><button class="btn primary" data-act="dlsheet">Download printable sheet</button> <button class="btn" data-act="print">Print</button> <button class="btn" data-act="export" data-id="' + ch.id + '">Export character file</button></div>' + (canEdit(ch) && D.cls.length ? '<div class="xpbarset"><p>Set experience directly (doesn\'t change level; use Level up for that):</p>' + xpEdit(ch, D) + '</div>' : '') + (canEdit(ch) && ch.classes.length ? '<div class="xpbarset"><p>Purse: <b>' + esc(purseText(ch.money)) + '</b> (worth ' + E.money(E.purse(ch.money)) + ')</p>' + moneyForm(ch) + '</div>' : '') + '</div>' + sheetHTML(ch, D);
   }
 
   /* ---------- actions ---------- */
@@ -577,6 +586,14 @@
     var f = ev.target, k = f.dataset.form; if (!k) return; ev.preventDefault();
     if (k === 'lang') { var v = $('#langnew').value.trim(); if (v) change(function (ch) { ch.languages.push(v); }); }
     if (k === 'custom') { var n = $('#cname').value.trim(), w = +$('#cwt').value || 0; if (n) change(function (ch) { addItem(ch, { name: n, kind: 'gear', wt: w, cost: 0 }, 1); }); }
+    if (k === 'earn') {
+      var n = Math.floor(+$('#earnamt').value || 0), coin = $('#earncoin').value, note = $('#earnwhy').value.trim(), spend = ev.submitter && ev.submitter.dataset.v === 'spend';
+      if (n <= 0 || !COINV[coin]) return;
+      var m2 = JSON.parse(JSON.stringify(S.cur.money));
+      if (spend) { if ((m2[coin] || 0) >= n) m2[coin] -= n; else if (!E.pay(m2, n * COINV[coin])) { var ai = $('#earnamt'); ai.setCustomValidity('Not enough money in the purse (worth ' + E.money(E.purse(S.cur.money)) + ').'); ai.reportValidity(); ai.oninput = function () { ai.setCustomValidity(''); }; return; } }
+      else m2[coin] = (m2[coin] || 0) + n;
+      change(function (ch) { ch.money = m2; ch.moneyLog = (ch.moneyLog || []).concat({ at: Date.now(), title: (spend ? 'Spent ' : 'Added ') + n.toLocaleString() + ' ' + coin + (note ? ': ' + note : ''), after: purseText(m2) }).slice(-50); });
+    }
     if (k === 'xp') {
       var amt = Math.floor(+$('#xpadd').value || 0), why = $('#xpwhy').value.trim(); if (amt <= 0) return;
       var gmOn = $('#gmxpon').checked, gmPct = Math.max(0, Math.min(100, Math.floor(+$('#gmxppct').value || 0))), gm = gmOn ? gmPct : 0;
