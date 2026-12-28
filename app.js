@@ -177,7 +177,7 @@
     else {
       var first = ch.hp.log.filter(function (e) { return e.lvl === 1; });
       var lines = ch.hp.log.map(hpLine).join('');
-      hp = '<div class="hpbox"><div class="hpbig"><small>Hit points</small><b>' + D.hpMax + '</b></div><div class="hplog">' + (lines || '<p class="muted">Not rolled yet.</p>') + '</div></div>' +
+      hp = '<div class="hpbox"><div class="hpbig"><small>Hit points</small><b>' + D.hpMax + '</b></div><div class="hplog">' + (lines || '<p class="muted">Not rolled yet.</p>') + hpAdjList(ch, false) + '</div></div>' +
         (first.length && ch.hp.log.length > first.length ? '' : '<div class="rowbtns"><button class="btn primary" data-act="rollhp">' + (first.length ? 'Reroll first-level hit points' : 'Roll hit points') + '</button><label class="inl">or set total <input type="number" min="1" id="hpset" data-act="hpset" value=""></label></div>') +
         '<p class="muted">' + ch.classes.map(function (c) { var C = R.CLASSES[c.key]; return C.name + ' rolls ' + C.dice(1) + 'd' + C.die; }).join('; ') + '; Constitution adds ' + sgn(D.Cn.hp) + ' per die' + (ch.classes.length > 1 ? '; the total is divided by ' + ch.classes.length + ' for multi-class' : '') + '.</p>';
     }
@@ -395,6 +395,7 @@
   }
   var KINDS = ['Potion', 'Scroll', 'Ring', 'Wand, staff or rod', 'Magic weapon', 'Magic armour', 'Miscellaneous magic', 'Treasure'];
   function playOf(ch) { if (!ch.play) ch.play = { hp: null, notes: '', log: [] }; return ch.play; }
+  function hpAdjList(ch, edit) { var a = ch.hpAdj || []; return a.length ? '<ul class="hpadj">' + a.map(function (x, i) { return '<li><b>' + sgn(x.amt) + ' max hp</b> ' + esc(x.why || 'permanent change') + (edit ? ' <button class="x" data-act="hpadjdel" data-i="' + i + '" aria-label="Remove this change" title="Remove">×</button>' : '') + '</li>'; }).join('') + '</ul>' : ''; }
   function curHp(ch, D) { var h = (ch.play || {}).hp; return h === null || h === undefined ? D.hpMax : h; }
   function stepPlay(ch, D) {
     var pl = ch.play || {}, hp = curHp(ch, D), max = D.hpMax, pct = max ? Math.max(0, Math.min(100, hp / max * 100)) : 0;
@@ -402,6 +403,7 @@
     var hpBox = '<section class="pcard phpc ' + state[0] + '"><h3>Hit points</h3><div class="phpn"><b>' + hp + '</b><span>of ' + max + '</span></div><div class="phpbar"><i style="width:' + pct + '%"></i></div>' + (state[1] ? '<p class="pstate">' + state[1] + '</p>' : '') +
       '<div class="phpq"><button class="btn" data-act="hp" data-v="-1">−1</button><button class="btn" data-act="hp" data-v="-5">−5</button><button class="btn" data-act="hp" data-v="1">+1</button><button class="btn" data-act="hp" data-v="5">+5</button></div>' +
       '<div class="phpf"><input type="number" id="hpamt" min="1" placeholder="Amount" aria-label="Amount"><button class="btn primary" data-act="hp" data-v="dmg">Damage</button><button class="btn" data-act="hp" data-v="heal">Heal</button></div>' +
+      '<details class="pedit hpadjf"' + ((ch.hpAdj || []).length ? ' open' : '') + '><summary>Permanent change to maximum hit points</summary>' + hpAdjList(ch, true) + '<form class="pitemf" data-form="hpadj"><input type="number" id="hpadjamt" placeholder="+3 or −2" aria-label="Change to maximum hit points" style="width:7em"><input id="hpadjwhy" placeholder="Why (e.g. blessing from the shrine)" aria-label="Reason" style="flex:1 1 160px"><button class="btn sm primary">Add</button></form><p class="tiny">Rolled ' + D.hpRolled + (D.hpAdj ? ' ' + sgn(D.hpAdj) + ' permanent' : '') + ' = ' + D.hpMax + ' max.</p></details>' +
       '<button class="btn ghost sm" data-act="hp" data-v="full"' + (pl.hp === null || pl.hp === undefined ? ' disabled' : '') + '>Back to full</button>' +
       ((pl.log || []).length ? '<ul class="plog">' + pl.log.slice(-4).reverse().map(function (e) { return '<li>' + esc(e.t) + ' <span class="muted">→ ' + e.hp + '</span></li>'; }).join('') + '</ul>' : '') + '</section>';
     var stats = '<section class="pcard pstats"><div><small>AC</small><b>' + D.ac + '</b><span>[' + (20 - D.ac) + ']</span></div><div><small>Move</small><b>' + D.move + '</b><span>ft</span></div><div><small>To-hit bonus</small><b>' + sgn(D.bthb) + '</b></div>' +
@@ -517,6 +519,7 @@
     qty: function (el) { change(function (ch) { var it = ch.inv[+el.dataset.i], dlt = +el.dataset.d; if (dlt > 0) { if (E.pay(ch.money, it.cost)) it.qty++; } else if (it.qty > 1) { it.qty--; ch.money.gp += 0; refund(ch, it.cost); } }); },
     sell: function (el) { change(function (ch) { var it = ch.inv.splice(+el.dataset.i, 1)[0]; refund(ch, it.cost * it.qty); unequip(ch, it); }); },
     pchg: function (el) { change(function (ch) { var it = ch.inv[+el.dataset.i]; if (it && it.charges !== undefined && it.charges !== null) it.charges = Math.max(0, it.charges + (+el.dataset.d)); }); },
+    hpadjdel: function (el) { change(function (ch) { var a = (ch.hpAdj || []).splice(+el.dataset.i, 1)[0]; if (a && ch.play && ch.play.hp !== null && ch.play.hp !== undefined) { var D = E.compute(ch); ch.play.hp = Math.min(ch.play.hp, D.hpMax); } }); },
     pqty: function (el) { change(function (ch) { var i = +el.dataset.i, it = ch.inv[i]; if (!it) return; if (+el.dataset.d > 0) it.qty++; else if (it.qty > 1) it.qty--; else { ch.inv.splice(i, 1); unequip(ch, it); } }); },
     drop: function (el) { change(function (ch) { var it = ch.inv.splice(+el.dataset.i, 1)[0]; unequip(ch, it); }); },
     wear: function (el) { change(function (ch) { ch.armour = ch.inv[+el.dataset.i].name; }); },
@@ -635,6 +638,7 @@
   document.addEventListener('submit', function (ev) {
     var f = ev.target, k = f.dataset.form; if (!k) return; ev.preventDefault();
     if (k === 'lang') { var v = $('#langnew').value.trim(); if (v) change(function (ch) { ch.languages.push(v); }); }
+    if (k === 'hpadj') { var ha = Math.round(+$('#hpadjamt').value.replace('−', '-') || 0), hw = $('#hpadjwhy').value.trim(); if (ha) change(function (ch) { ch.hpAdj = (ch.hpAdj || []).concat({ amt: ha, why: hw, at: Date.now() }); var pl = playOf(ch); if (pl.hp !== null && pl.hp !== undefined) { var D = E.compute(ch); pl.hp = Math.min(D.hpMax, pl.hp + Math.max(0, ha)); if (pl.hp === D.hpMax) pl.hp = null; } }); }
     if (k === 'pitem') { var pn = $('#piname').value.trim(), pq = Math.max(1, Math.floor(+$('#piqty').value || 1)), pw = Math.max(0, +$('#piwt').value || 0), pk = $('#pikind').value, pc = $('#pichg').value === '' ? null : Math.max(0, Math.floor(+$('#pichg').value)), pnote = $('#pinote').value.trim();
       if (pn) change(function (ch) { var ex = !pk && !pnote && pc === null ? ch.inv.filter(function (x) { return !x.mk && x.name.toLowerCase() === pn.toLowerCase(); })[0] : null; if (ex) { ex.qty += pq; return; } var it = { name: pn, kind: 'gear', wt: pw, cost: 0, qty: pq }; if (pk) it.mk = pk; if (pnote) it.note = pnote; if (pc !== null) it.charges = pc; ch.inv.push(it); }); }
     if (k === 'custom') { var n = $('#cname').value.trim(), w = +$('#cwt').value || 0; if (n) change(function (ch) { addItem(ch, { name: n, kind: 'gear', wt: w, cost: 0 }, 1); }); }

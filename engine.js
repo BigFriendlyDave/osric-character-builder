@@ -142,7 +142,9 @@ var E = (function () {
     D.stalwart = race && race.stalwart ? R.STALWART(a.con) : 0;
 
     /* hit points */
-    D.hpMax = ch.hp.log.reduce(function (t, e) { return t + e.gain; }, 0);
+    D.hpRolled = ch.hp.log.reduce(function (t, e) { return t + e.gain; }, 0);
+    D.hpAdj = (ch.hpAdj || []).reduce(function (t, a) { return t + (a.amt || 0); }, 0);
+    D.hpMax = Math.max(1, D.hpRolled + D.hpAdj);
 
     /* armour class */
     var arm = ch.armour ? findItem(ch.armour) : null, sh = ch.shield ? findItem(ch.shield) : null;
