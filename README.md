@@ -47,6 +47,7 @@ Because it is only static files, you can host it anywhere that serves files, suc
 - **GM exceptions** for house rules, such as letting a cleric use a spear
 - Spell books and **spells memorised today**, with cast tick boxes and a "New day" reset; the sheet prints the full book description of each memorised spell (`text` in `spells.json`, taken from the Player Guide; tables that did not extract cleanly point to the page instead)
 - Level-up with XP awards, an optional **GM XP bonus** (default 10%) and hit point rolls, plus a history log
+- A **Play** page for the table: track hit points (damage, healing, unconscious and dead at −10), tick off memorised spells as you cast them with their full text to hand, keep session notes, track carried items and magic items (potions, rings, wands and so on, with type, notes and charges; magic items also get their own box on the printed sheet), with ability scores, the attack matrix, saves and weapons to hand, and add or spend money, all on one page and saved as you go
 - Printable character sheet with saves, attacks, thief skills, turn undead and a **Class abilities** box showing only the numbers for the current level
 
 ## Rule readings
